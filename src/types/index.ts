@@ -381,3 +381,20 @@ export interface ComparacionDiaria {
   total_reportado: number
   diferencia: number
 }
+
+// Recordatorio de un pago pendiente del software (el del desarrollo o la
+// licencia). Solo lo ve la persona a la que se dirige y no se puede crear ni
+// apagar desde la app: se maneja en el SQL Editor de Supabase.
+export interface AvisoPago {
+  id: string
+  activo: boolean
+  destinatario_id: string | null
+  destinatario_rol: string | null
+  titulo: string
+  mensaje: string
+  monto: number | null
+  fecha_limite: string | null
+  como_pagar: string | null
+  bloqueante: boolean
+  created_at: string
+}

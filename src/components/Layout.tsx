@@ -6,6 +6,7 @@ import { usePushNotifications } from '../hooks/usePushNotifications'
 import { fechaHoy, haceDias } from '../lib/fechas'
 import { hora12 } from '../lib/horas'
 import type { Cita, Profile } from '../types'
+import AvisoPago from './AvisoPago'
 
 interface LinkItem { to: string; label: string }
 interface GrupoLinks { grupo: string; links: LinkItem[] }
@@ -488,6 +489,8 @@ export default function Layout() {
       </aside>
 
       <div className="flex-1 min-w-0">
+        <AvisoPago />
+
         <main>
           <Outlet />
         </main>

@@ -1551,3 +1551,32 @@ create trigger trg_bloquear_abono_cita_cerrada
 create trigger trg_auditoria_cita_abonos
   after insert on public.cita_abonos
   for each row execute function public.registrar_auditoria();
+
+-- =========================================================
+-- Avisos de pago del software (ver migracion_aviso_pago.sql).
+-- Solo lectura desde la app, y solo del aviso que le corresponde a quien
+-- consulta. Se publica y se apaga desde el SQL Editor.
+-- =========================================================
+create table if not exists public.avisos_pago (
+  id uuid primary key default gen_random_uuid(),
+  activo boolean not null default true,
+  destinatario_id uuid references public.profiles(id) on delete cascade,
+  destinatario_rol text check (destinatario_rol in ('superadmin', 'admin', 'personal')),
+  titulo text not null,
+  mensaje text not null,
+  monto numeric(12,2),
+  fecha_limite date,
+  como_pagar text,
+  bloqueante boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+alter table public.avisos_pago enable row level security;
+
+create policy "ve su aviso de pago"
+  on public.avisos_pago for select
+  using (
+    activo
+    and (destinatario_id is null or destinatario_id = auth.uid())
+    and (destinatario_rol is null or destinatario_rol = public.mi_rol())
+  );
