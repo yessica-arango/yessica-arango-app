@@ -22,6 +22,26 @@ function diasHasta(fecha: string) {
   return Math.round((limite.getTime() - hoy.getTime()) / 86400000)
 }
 
+function textoCuentaRegresiva(dias: number) {
+  if (dias > 1) return `Faltan ${dias} días`
+  if (dias === 1) return 'Falta 1 día'
+  if (dias === 0) return 'Vence hoy'
+  if (dias === -1) return 'Venció ayer'
+  return `Venció hace ${Math.abs(dias)} días`
+}
+
+// El aviso se va poniendo más serio a medida que se acerca la fecha, pero
+// nunca bloquea: lo más fuerte que hace es dejar de poder cerrarse.
+function tonos(dias: number | null) {
+  if (dias == null || dias > 3) {
+    return { caja: 'bg-amber-50 border-amber-200', titulo: 'text-amber-900', texto: 'text-amber-800', suave: 'text-amber-700', chip: 'bg-amber-200 text-amber-900', boton: 'text-amber-700 hover:text-amber-900' }
+  }
+  if (dias >= 0) {
+    return { caja: 'bg-orange-50 border-orange-300', titulo: 'text-orange-900', texto: 'text-orange-800', suave: 'text-orange-700', chip: 'bg-orange-200 text-orange-900', boton: 'text-orange-700 hover:text-orange-900' }
+  }
+  return { caja: 'bg-red-50 border-red-300', titulo: 'text-red-900', texto: 'text-red-800', suave: 'text-red-700', chip: 'bg-red-200 text-red-900', boton: 'text-red-700 hover:text-red-900' }
+}
+
 // Aviso de un pago pendiente del software. Las reglas de la base de datos ya
 // deciden quién lo ve (ver supabase/migracion_aviso_pago.sql), así que aquí
 // basta con pedirlo: a quien no le corresponde le llega vacío.
@@ -61,39 +81,42 @@ export default function AvisoPago() {
   }
 
   const dias = aviso.fecha_limite ? diasHasta(aviso.fecha_limite) : null
+  const t = tonos(dias)
 
   return (
     <div className="px-4 pt-4">
-      <div className="max-w-3xl mx-auto bg-amber-50 border border-amber-200 rounded-2xl p-4 shadow-sm">
+      <div className={`max-w-3xl mx-auto border rounded-2xl p-4 shadow-sm ${t.caja}`}>
         <div className="flex items-start gap-3">
-          <span className="text-lg leading-none mt-0.5" aria-hidden="true">💛</span>
+          <span className="text-lg leading-none mt-0.5" aria-hidden="true">⏳</span>
           <div className="min-w-0 flex-1 space-y-1.5">
-            <p className="text-sm font-semibold text-amber-900">{aviso.titulo}</p>
-            <p className="text-sm text-amber-800 whitespace-pre-line">{aviso.mensaje}</p>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <p className={`text-sm font-semibold ${t.titulo}`}>{aviso.titulo}</p>
+              {dias != null && (
+                <span className={`shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full ${t.chip}`}>
+                  {textoCuentaRegresiva(dias)}
+                </span>
+              )}
+            </div>
+
+            <p className={`text-sm whitespace-pre-line ${t.texto}`}>{aviso.mensaje}</p>
 
             {(aviso.monto != null || aviso.fecha_limite) && (
-              <p className="text-sm text-amber-900">
+              <p className={`text-sm ${t.titulo}`}>
                 {aviso.monto != null && <span className="font-semibold">{pesos(Number(aviso.monto))}</span>}
                 {aviso.monto != null && aviso.fecha_limite && ' · '}
-                {aviso.fecha_limite && (
-                  <span>
-                    {dias != null && dias > 0 && `para el ${fechaLarga(aviso.fecha_limite)}`}
-                    {dias === 0 && `vence hoy (${fechaLarga(aviso.fecha_limite)})`}
-                    {dias != null && dias < 0 && `pendiente desde el ${fechaLarga(aviso.fecha_limite)}`}
-                  </span>
-                )}
+                {aviso.fecha_limite && <span>{fechaLarga(aviso.fecha_limite)}</span>}
               </p>
             )}
 
             {aviso.como_pagar && (
-              <p className="text-xs text-amber-700 whitespace-pre-line">{aviso.como_pagar}</p>
+              <p className={`text-xs whitespace-pre-line ${t.suave}`}>{aviso.como_pagar}</p>
             )}
 
             {!aviso.bloqueante && (
               <button
                 type="button"
                 onClick={cerrar}
-                className="text-xs text-amber-700 underline hover:text-amber-900 pt-0.5"
+                className={`text-xs underline pt-0.5 ${t.boton}`}
               >
                 Ya lo vi, recordármelo mañana
               </button>

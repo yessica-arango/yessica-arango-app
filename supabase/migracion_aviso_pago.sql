@@ -47,27 +47,58 @@ create policy "ve su aviso de pago"
 -- nadie puede poner, cambiar ni quitar el aviso.
 
 -- =========================================================
--- CÓMO PUBLICAR EL AVISO (edita los valores y ejecútalo)
+-- CÓMO PUBLICAR EL AVISO
+-- Descomenta UNA de las dos opciones, cámbiale los datos y ejecútala.
+-- La fecha límite de los ejemplos es dentro de 10 días: el banner muestra
+-- solo "Faltan 10 días" e irá bajando solo cada día.
 -- =========================================================
+
+-- OPCIÓN A — Cortesía vencida (recomendada: es verdad y se puede sostener)
 -- insert into public.avisos_pago (destinatario_rol, titulo, mensaje, monto, fecha_limite, como_pagar)
 -- values (
 --   'superadmin',
 --   'Pago pendiente del software',
---   'Hola Yessica, te recordamos que quedó pendiente el pago del desarrollo de la aplicación. Cualquier cosa nos escribes y lo coordinamos.',
+--   'Hola Yessica. La aplicación sigue activa como cortesía mientras se define el pago del desarrollo, que quedó pendiente. Te agradecemos coordinarlo antes de esta fecha para no interrumpir el servicio. Cualquier cosa nos escribes y lo arreglamos.',
 --   400000,
---   '2026-12-20',
---   'Nequi 300 000 0000 a nombre de Vulpex Software SAS · WhatsApp 300 000 0000'
+--   (current_date + 10)::date,
+--   'Nequi 300 000 0000 · Vulpex Software SAS · WhatsApp 300 000 0000'
 -- );
---
--- Para dirigirlo solo a ella (y que ni siquiera el Superadmin lo vea):
+
+-- OPCIÓN B — Plan gratuito por vencer
+-- OJO: úsala SOLO si de verdad se acordó un plan o prueba gratis. Si no,
+-- ella puede responder con razón que nunca aceptó esas condiciones y la
+-- conversación deja de ser sobre lo que te debe.
+-- insert into public.avisos_pago (destinatario_rol, titulo, mensaje, monto, fecha_limite, como_pagar)
+-- values (
+--   'superadmin',
+--   'Tu versión gratuita está por vencer',
+--   'Hola Yessica. El período sin costo de la aplicación termina pronto. Para seguir usándola con normalidad solo hay que activar la licencia. Cualquier cosa nos escribes y lo coordinamos.',
+--   400000,
+--   (current_date + 10)::date,
+--   'Nequi 300 000 0000 · Vulpex Software SAS · WhatsApp 300 000 0000'
+-- );
+
+-- Para que lo vea SOLO ella (ni siquiera el usuario Superadmin tuyo):
 --   update public.avisos_pago
 --   set destinatario_id = (select id from public.profiles where nombre ilike '%Yessica%' limit 1),
 --       destinatario_rol = null
 --   where activo;
---
+
+-- Ver cómo quedó / a quién le llega:
+--   select titulo, monto, fecha_limite, fecha_limite - current_date as dias_faltan,
+--          destinatario_rol, destinatario_id, bloqueante
+--   from public.avisos_pago where activo;
+
 -- APAGARLO cuando pague (esto es todo, no hay que volver a publicar la app):
 --   update public.avisos_pago set activo = false where activo;
---
--- Volverlo fijo (no se puede cerrar), si hiciera falta más adelante:
+
+-- Si llegado el día no pasa nada, volverlo fijo (ya no se puede cerrar).
+-- Sigue SIN bloquear ninguna pantalla:
 --   update public.avisos_pago set bloqueante = true where activo;
+
+-- Cambiarle la fecha o el texto sin crear otro aviso:
+--   update public.avisos_pago
+--   set fecha_limite = (current_date + 5)::date,
+--       mensaje = 'nuevo texto'
+--   where activo;
 -- =========================================================
